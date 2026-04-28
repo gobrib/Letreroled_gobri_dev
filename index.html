@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LED Banner Pro - Ultra Neon</title>
+    <style>
+        :root {
+            --bg-color: #000000;
+            --panel-bg: rgba(25, 25, 25, 0.85);
+            --accent-color: #00ffcc;
+            --text-color: #ffffff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        #canvas-container {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #000;
+            position: relative;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Control Panel */
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 95%;
+            max-width: 500px;
+            background: var(--panel-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            padding: 20px;
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            opacity: 1;
+        }
+
+        #controls.hidden {
+            transform: translate(-50%, 150%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        label {
+            font-size: 0.7rem;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: bold;
+        }
+
+        input[type="text"], textarea, select {
+            background: rgba(25, 25, 25, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 12px;
+            border-radius: 12px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+            width: 100%;
+        }
+
+        textarea {
+            grid-column: span 2;
+            height: 80px;
+            resize: none;
+        }
+
+        input[type="text"]:focus, textarea:focus, select:focus {
+            border-color: var(--accent-color);
+        }
+
+        /* Arreglo para visibilidad en menús desplegables */
+        select option {
+            background-color: #1a1a1a;
+            color: white;
+        }
+
+        input[type="text"] {
+            grid-column: span 2;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        .color-picker-wrapper {
+            position: relative;
+            height: 45px;
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        input[type="color"] {
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            width: 120%;
+            height: 120%;
+            border: none;
+            cursor: pointer;
+            background: none;
+        }
+
+        .top-controls {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 101;
+        }
+
+        .toggle-btn {
+            background: rgba(25, 25, 25, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            color: rgba(255,255,255,0.4);
+            padding: 10px 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            backdrop-filter: blur(5px);
+            font-size: 0.7rem;
+            font-weight: bold;
+            transition: all 0.2s;
+            text-transform: uppercase;
+        }
+
+        .toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border-color: var(--accent-color);
+        }
+
+        .hint {
+            position: fixed;
+            top: 25px;
+            left: 20px;
+            color: rgba(255,255,255,0.1);
+            font-size: 0.7rem;
+            pointer-events: none;
+        }
+
+        /* Digital LCD Overlay Effect */
+        #canvas-container::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%), 
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="hint">LED BANNER PRO</div>
+
+    <div class="top-controls">
+        <button class="toggle-btn" id="fullscreen-btn">PANTALLA COMPLETA</button>
+        <button class="toggle-btn" id="hide-controls">CONFIGURAR</button>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="ledCanvas"></canvas>
+    </div>
+
+    <div id="controls" class="hidden">
+        <div class="control-group" style="grid-column: span 2;">
+            <label for="textInput">MENSAJE DEL BANNER (PULSA ENTER PARA NUEVA LÍNEA)</label>
+            <textarea id="textInput">ESCRIBE LO QUE QUIERAS
+SOLO TOCA CONFIGURAR</textarea>
+        </div>
+
+        <div class="control-group">
+            <label for="fontSelect">TIPO DE LETRA</label>
+            <select id="fontSelect">
+                <option value="monospace">Digital (Retro)</option>
+                <option value="'Comic Sans MS', cursive">Comic Sans (Divertida)</option>
+                <option value="'Courier New', Courier, monospace">Graffiti / Urban</option>
+                <option value="Impact, sans-serif">Impact (Gruesa)</option>
+                <option value="'Arial Black', sans-serif">Arial Black (Moderna)</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="styleSelect">ESTILO DE CUERPO</label>
+            <select id="styleSelect">
+                <option value="solid">Letras Normales (HD)</option>
+                <option value="circles">Bolitas (LED)</option>
+                <option value="squares">Cuadritos (LCD)</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="visualModeSelect">MODO VISUAL</label>
+            <select id="visualModeSelect">
+                <option value="neon-hollow">Neón Hueco (Pro)</option>
+                <option value="neon-solid">Neón Clásico</option>
+                <option value="rainbow">Arcoíris Dinámico</option>
+                <option value="glass">Estilo Cristal</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="colorInput">COLOR BASE</label>
+            <div class="color-picker-wrapper">
+                <input type="color" id="colorInput" value="#ff0077">
+            </div>
+        </div>
+
+        <div class="control-group">
+            <label for="speedInput">VELOCIDAD (0 = CONGELAR)</label>
+            <input type="range" id="speedInput" min="0" max="40" value="10">
+        </div>
+
+        <div class="control-group">
+            <label for="dotSizeInput">TAMAÑO PUNTOS</label>
+            <input type="range" id="dotSizeInput" min="4" max="25" value="10">
+        </div>
+
+        <div class="control-group" style="grid-column: span 2;">
+            <label for="glowInput">INTENSIDAD DEL BRILLO</label>
+            <input type="range" id="glowInput" min="0" max="50" value="25">
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('ledCanvas');
+        const ctx = canvas.getContext('2d');
+        const textInput = document.getElementById('textInput');
+        const colorInput = document.getElementById('colorInput');
+        const speedInput = document.getElementById('speedInput');
+        const dotSizeInput = document.getElementById('dotSizeInput');
+        const glowInput = document.getElementById('glowInput');
+        const fontSelect = document.getElementById('fontSelect');
+        const styleSelect = document.getElementById('styleSelect');
+        const visualModeSelect = document.getElementById('visualModeSelect');
+        const hideBtn = document.getElementById('hide-controls');
+        const fullscreenBtn = document.getElementById('fullscreen-btn');
+        const controls = document.getElementById('controls');
+
+        let text = textInput.value;
+        let color = colorInput.value;
+        let speed = parseInt(speedInput.value);
+        let dotSize = parseInt(dotSizeInput.value);
+        let glow = parseInt(glowInput.value);
+        let selectedFont = fontSelect.value;
+        let selectedStyle = styleSelect.value;
+        let selectedVisualMode = visualModeSelect.value;
+        let offset = 0;
+        let rainbowHue = 0;
+
+        // --- FULLSCREEN LOGIC ---
+        fullscreenBtn.addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    alert(`Error al intentar entrar en pantalla completa: ${err.message}`);
+                });
+                fullscreenBtn.textContent = "SALIR PANTALLA";
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                    fullscreenBtn.textContent = "PANTALLA COMPLETA";
+                }
+            }
+        });
+
+        // Update button text when escaping fullscreen manually (e.g. Esc key)
+        document.addEventListener('fullscreenchange', () => {
+            if (!document.fullscreenElement) {
+                fullscreenBtn.textContent = "PANTALLA COMPLETA";
+            } else {
+                fullscreenBtn.textContent = "SALIR PANTALLA";
+            }
+            // Recalculate canvas size on fullscreen change
+            setTimeout(resize, 100);
+        });
+
+        // Force uppercase and update text
+        textInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase();
+            text = e.target.value;
+            offset = canvas.width; // Reset offset on change
+        });
+
+        const rows = 16; 
+        const spacing = 1.3;
+
+        function resize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            offset = canvas.width;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        hideBtn.addEventListener('click', () => {
+            controls.classList.toggle('hidden');
+            hideBtn.textContent = controls.classList.contains('hidden') ? 'CONFIGURAR' : 'CERRAR';
+        });
+
+        // Update loop values
+        colorInput.addEventListener('input', (e) => color = e.target.value);
+        speedInput.addEventListener('input', (e) => speed = parseInt(e.target.value));
+        dotSizeInput.addEventListener('input', (e) => dotSize = parseInt(e.target.value));
+        glowInput.addEventListener('input', (e) => glow = parseInt(e.target.value));
+        fontSelect.addEventListener('change', (e) => {
+            selectedFont = e.target.value;
+        });
+        styleSelect.addEventListener('change', (e) => {
+            selectedStyle = e.target.value;
+        });
+        visualModeSelect.addEventListener('change', (e) => {
+            selectedVisualMode = e.target.value;
+        });
+
+        function applyVisualStyle(currentLineText, x, y, isText) {
+            let currentColor = color;
+            if (selectedVisualMode === 'rainbow') {
+                currentColor = `hsl(${(rainbowHue + (x/5)) % 360}, 100%, 50%)`;
+            }
+
+            ctx.shadowBlur = glow;
+            ctx.shadowColor = currentColor;
+
+            if (selectedVisualMode === 'neon-hollow' && isText) {
+                ctx.lineWidth = dotSize / 3;
+                ctx.strokeStyle = currentColor;
+                ctx.strokeText(currentLineText, x, y);
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#000';
+                ctx.fillText(currentLineText, x, y);
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = '#fff';
+                ctx.strokeText(currentLineText, x, y);
+            } 
+            else if (selectedVisualMode === 'neon-solid' && isText) {
+                ctx.lineWidth = glow / 4;
+                ctx.strokeStyle = currentColor;
+                ctx.strokeText(currentLineText, x, y);
+                ctx.fillStyle = "#fff";
+                ctx.fillText(currentLineText, x, y);
+            }
+            else if (selectedVisualMode === 'glass' && isText) {
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                ctx.fillText(currentLineText, x, y);
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = currentColor;
+                ctx.strokeText(currentLineText, x, y);
+            }
+            else if (isText) {
+                ctx.fillStyle = currentColor;
+                ctx.fillText(currentLineText, x, y);
+            }
+            return currentColor;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            rainbowHue += 1;
+            const lines = text.split('\n');
+            const lineSpacing = 1.2;
+
+            // HD MODE (Solid/Neon/Glass)
+            if (selectedStyle === 'solid') {
+                const fontSize = (canvas.height * 0.7 / lines.length) * (dotSize / 15);
+                ctx.font = `bold ${fontSize}px ${selectedFont}`;
+                ctx.textBaseline = 'middle';
+                
+                let maxLineWidth = 0;
+                lines.forEach((line, index) => {
+                    const y = (canvas.height / 2) - ((lines.length - 1) * fontSize * lineSpacing / 2) + (index * fontSize * lineSpacing);
+                    applyVisualStyle(line, offset, y, true);
+                    const lw = ctx.measureText(line).width;
+                    if (lw > maxLineWidth) maxLineWidth = lw;
+                });
+
+                offset -= speed / 3;
+                if (offset < -maxLineWidth) offset = canvas.width;
+                
+                requestAnimationFrame(draw);
+                return;
+            }
+
+            // LED/LCD MODE
+            const tempCanvas = document.createElement('canvas');
+            const tempCtx = tempCanvas.getContext('2d');
+            const scanHeight = rows * lines.length;
+            
+            tempCtx.font = `bold 16px ${selectedFont}`;
+            let maxScanWidth = 0;
+            lines.forEach(line => {
+                const w = tempCtx.measureText(line).width;
+                if (w > maxScanWidth) maxScanWidth = w;
+            });
+
+            tempCanvas.width = Math.ceil(maxScanWidth) + 5;
+            tempCanvas.height = scanHeight;
+
+            tempCtx.fillStyle = '#fff';
+            tempCtx.font = `bold 16px ${selectedFont}`;
+            tempCtx.textBaseline = 'top';
+            
+            lines.forEach((line, index) => {
+                tempCtx.fillText(line, 0, index * rows);
+            });
+
+            const imgData = tempCtx.getImageData(0, 0, tempCanvas.width, tempCanvas.height).data;
+            const totalMatrixHeight = scanHeight * dotSize * spacing;
+            const verticalStart = (canvas.height - totalMatrixHeight) / 2;
+
+            for (let y = 0; y < scanHeight; y++) {
+                for (let x = 0; x < tempCanvas.width; x++) {
+                    const alpha = imgData[((y * tempCanvas.width) + x) * 4 + 3];
+                    
+                    if (alpha > 110) {
+                        const posX = offset + (x * dotSize * spacing);
+                        const posY = verticalStart + (y * dotSize * spacing);
+
+                        if (posX > -dotSize * 2 && posX < canvas.width + dotSize * 2) {
+                            let dotColor = color;
+                            if (selectedVisualMode === 'rainbow') {
+                                dotColor = `hsl(${(rainbowHue + (x*10)) % 360}, 100%, 50%)`;
+                            }
+                            ctx.shadowBlur = glow / 2;
+                            ctx.shadowColor = dotColor;
+
+                            if (selectedVisualMode === 'neon-hollow') {
+                                ctx.strokeStyle = dotColor;
+                                ctx.lineWidth = 1.5;
+                                ctx.beginPath();
+                                if (selectedStyle === 'circles') ctx.arc(posX, posY, dotSize / 2, 0, Math.PI * 2);
+                                else ctx.rect(posX - dotSize/2, posY - dotSize/2, dotSize * 0.9, dotSize * 0.9);
+                                ctx.stroke();
+                            } else {
+                                const gradient = ctx.createRadialGradient(posX, posY, dotSize / 8, posX, posY, dotSize / 2);
+                                gradient.addColorStop(0, (selectedVisualMode === 'neon-solid') ? '#fff' : dotColor);
+                                gradient.addColorStop(0.4, dotColor);
+                                gradient.addColorStop(1, 'rgba(0,0,0,0.8)');
+                                ctx.fillStyle = gradient;
+                                ctx.beginPath();
+                                if (selectedStyle === 'circles') ctx.arc(posX, posY, dotSize / 2, 0, Math.PI * 2);
+                                else ctx.rect(posX - dotSize/2, posY - dotSize/2, dotSize * 0.9, dotSize * 0.9);
+                                ctx.fill();
+                            }
+                        }
+                    }
+                }
+            }
+
+            offset -= speed / 3;
+            const totalTextWidth = tempCanvas.width * dotSize * spacing;
+            if (offset < -totalTextWidth) offset = canvas.width;
+
+            requestAnimationFrame(draw);
+        }
+
+        draw();
+    </script>
+</body>
+</html>
