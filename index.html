@@ -40,36 +40,70 @@
         canvas {
             width: 100%;
             height: 100%;
-            cursor: pointer;
+            cursor: grab;
+        }
+
+        canvas:active {
+            cursor: grabbing;
         }
 
         /* Control Panel */
         #controls {
             position: fixed;
-            bottom: 20px;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%);
+            transform: translate(-50%, -50%);
             width: 95%;
             max-width: 500px;
             background: var(--panel-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            padding: 20px;
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            padding: 0; /* Padding se maneja interno ahora */
             border-radius: 24px;
             border: 1px solid rgba(255, 255, 255, 0.1);
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 15px;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.4s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             z-index: 100;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
             opacity: 1;
+            user-select: none;
         }
 
         #controls.hidden {
             transform: translate(-50%, 150%);
             opacity: 0;
             pointer-events: none;
+        }
+
+        /* Drag Handle */
+        .drag-handle {
+            width: 100%;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: move;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px 24px 0 0;
+        }
+
+        .drag-handle::after {
+            content: "";
+            width: 40px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+        }
+
+        .controls-content {
+            padding: 20px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            max-height: 70vh;
+            overflow-y: auto;
         }
 
         .control-group {
@@ -212,62 +246,65 @@
     </div>
 
     <div id="controls" class="hidden">
-        <div class="control-group" style="grid-column: span 2;">
-            <label for="textInput">MENSAJE DEL BANNER (PULSA ENTER PARA NUEVA LÍNEA)</label>
-            <textarea id="textInput">ESCRIBE LO QUE QUIERAS
+        <div class="drag-handle" id="dragHandle"></div>
+        <div class="controls-content">
+            <div class="control-group" style="grid-column: span 2;">
+                <label for="textInput">MENSAJE DEL BANNER (ENTER PARA NUEVA LÍNEA)</label>
+                <textarea id="textInput">ESCRIBE LO QUE QUIERAS
 SOLO TOCA CONFIGURAR</textarea>
-        </div>
-
-        <div class="control-group">
-            <label for="fontSelect">TIPO DE LETRA</label>
-            <select id="fontSelect">
-                <option value="monospace">Digital (Retro)</option>
-                <option value="'Comic Sans MS', cursive">Comic Sans (Divertida)</option>
-                <option value="'Courier New', Courier, monospace">Graffiti / Urban</option>
-                <option value="Impact, sans-serif">Impact (Gruesa)</option>
-                <option value="'Arial Black', sans-serif">Arial Black (Moderna)</option>
-            </select>
-        </div>
-
-        <div class="control-group">
-            <label for="styleSelect">ESTILO DE CUERPO</label>
-            <select id="styleSelect">
-                <option value="solid">Letras Normales (HD)</option>
-                <option value="circles">Bolitas (LED)</option>
-                <option value="squares">Cuadritos (LCD)</option>
-            </select>
-        </div>
-
-        <div class="control-group">
-            <label for="visualModeSelect">MODO VISUAL</label>
-            <select id="visualModeSelect">
-                <option value="neon-hollow">Neón Hueco (Pro)</option>
-                <option value="neon-solid">Neón Clásico</option>
-                <option value="rainbow">Arcoíris Dinámico</option>
-                <option value="glass">Estilo Cristal</option>
-            </select>
-        </div>
-
-        <div class="control-group">
-            <label for="colorInput">COLOR BASE</label>
-            <div class="color-picker-wrapper">
-                <input type="color" id="colorInput" value="#ff0077">
             </div>
-        </div>
 
-        <div class="control-group">
-            <label for="speedInput">VELOCIDAD (0 = CONGELAR)</label>
-            <input type="range" id="speedInput" min="0" max="40" value="10">
-        </div>
+            <div class="control-group">
+                <label for="fontSelect">TIPO DE LETRA</label>
+                <select id="fontSelect">
+                    <option value="monospace">Digital (Retro)</option>
+                    <option value="'Comic Sans MS', cursive">Comic Sans (Divertida)</option>
+                    <option value="'Courier New', Courier, monospace">Graffiti / Urban</option>
+                    <option value="Impact, sans-serif">Impact (Gruesa)</option>
+                    <option value="'Arial Black', sans-serif">Arial Black (Moderna)</option>
+                </select>
+            </div>
 
-        <div class="control-group">
-            <label for="dotSizeInput">TAMAÑO PUNTOS</label>
-            <input type="range" id="dotSizeInput" min="4" max="25" value="10">
-        </div>
+            <div class="control-group">
+                <label for="styleSelect">ESTILO DE CUERPO</label>
+                <select id="styleSelect">
+                    <option value="solid">Letras Normales (HD)</option>
+                    <option value="circles">Bolitas (LED)</option>
+                    <option value="squares">Cuadritos (LCD)</option>
+                </select>
+            </div>
 
-        <div class="control-group" style="grid-column: span 2;">
-            <label for="glowInput">INTENSIDAD DEL BRILLO</label>
-            <input type="range" id="glowInput" min="0" max="50" value="25">
+            <div class="control-group">
+                <label for="visualModeSelect">MODO VISUAL</label>
+                <select id="visualModeSelect">
+                    <option value="neon-hollow">Neón Hueco (Pro)</option>
+                    <option value="neon-solid">Neón Clásico</option>
+                    <option value="rainbow">Arcoíris Dinámico</option>
+                    <option value="glass">Estilo Cristal</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="colorInput">COLOR BASE</label>
+                <div class="color-picker-wrapper">
+                    <input type="color" id="colorInput" value="#ff0077">
+                </div>
+            </div>
+
+            <div class="control-group">
+                <label for="speedInput">VELOCIDAD (0 = CONGELAR)</label>
+                <input type="range" id="speedInput" min="0" max="40" value="10">
+            </div>
+
+            <div class="control-group">
+                <label for="dotSizeInput">TAMAÑO PUNTOS</label>
+                <input type="range" id="dotSizeInput" min="4" max="25" value="10">
+            </div>
+
+            <div class="control-group" style="grid-column: span 2;">
+                <label for="glowInput">INTENSIDAD DEL BRILLO</label>
+                <input type="range" id="glowInput" min="0" max="50" value="25">
+            </div>
         </div>
     </div>
 
@@ -285,6 +322,7 @@ SOLO TOCA CONFIGURAR</textarea>
         const hideBtn = document.getElementById('hide-controls');
         const fullscreenBtn = document.getElementById('fullscreen-btn');
         const controls = document.getElementById('controls');
+        const dragHandle = document.getElementById('dragHandle');
 
         let text = textInput.value;
         let color = colorInput.value;
@@ -345,7 +383,109 @@ SOLO TOCA CONFIGURAR</textarea>
         hideBtn.addEventListener('click', () => {
             controls.classList.toggle('hidden');
             hideBtn.textContent = controls.classList.contains('hidden') ? 'CONFIGURAR' : 'CERRAR';
+            // Al abrir, centrar de nuevo si se perdió
+            if (!controls.classList.contains('hidden')) {
+                controls.style.top = "50%";
+                controls.style.left = "50%";
+                controls.style.transform = "translate(-50%, -50%)";
+            }
         });
+
+        // --- DRAG LOGIC ---
+        let isDragging = false;
+        let currentX;
+        let currentY;
+        let initialX;
+        let initialY;
+        let xOffset = 0;
+        let yOffset = 0;
+
+        function dragStart(e) {
+            if (e.type === "touchstart") {
+                initialX = e.touches[0].clientX - xOffset;
+                initialY = e.touches[0].clientY - yOffset;
+            } else {
+                initialX = e.clientX - xOffset;
+                initialY = e.clientY - yOffset;
+            }
+
+            if (e.target === dragHandle) {
+                isDragging = true;
+                controls.style.transition = "none"; // Desactivar transiciones mientras se arrastra
+            }
+        }
+
+        function dragEnd(e) {
+            initialX = currentX;
+            initialY = currentY;
+            isDragging = false;
+            controls.style.transition = "opacity 0.4s ease, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275)";
+        }
+
+        function drag(e) {
+            if (isDragging) {
+                e.preventDefault();
+                if (e.type === "touchmove") {
+                    currentX = e.touches[0].clientX - initialX;
+                    currentY = e.touches[0].clientY - initialY;
+                } else {
+                    currentX = e.clientX - initialX;
+                    currentY = e.clientY - initialY;
+                }
+
+                xOffset = currentX;
+                yOffset = currentY;
+
+                setTranslate(currentX, currentY, controls);
+            }
+        }
+
+        function setTranslate(xPos, yPos, el) {
+            // Combinar con el transform de centrado inicial
+            el.style.transform = `translate(calc(-50% + ${xPos}px), calc(-50% + ${yPos}px))`;
+        }
+
+        dragHandle.addEventListener("mousedown", dragStart);
+        document.addEventListener("mouseup", dragEnd);
+        document.addEventListener("mousemove", drag);
+
+        dragHandle.addEventListener("touchstart", dragStart);
+        dragHandle.addEventListener("touchend", dragEnd);
+        dragHandle.addEventListener("touchmove", drag);
+
+        // --- CANVAS MANUAL SCROLL LOGIC ---
+        let isScrollingCanvas = false;
+        let lastMouseX = 0;
+
+        function startCanvasScroll(e) {
+            isScrollingCanvas = true;
+            lastMouseX = e.type === "touchstart" ? e.touches[0].clientX : e.clientX;
+        }
+
+        function endCanvasScroll() {
+            isScrollingCanvas = false;
+        }
+
+        function scrollCanvas(e) {
+            if (!isScrollingCanvas) return;
+            
+            const currentX = e.type === "touchmove" ? e.touches[0].clientX : e.clientX;
+            const deltaX = currentX - lastMouseX;
+            
+            // Multiplicador para ajustar sensibilidad del arrastre
+            offset += deltaX * 1.5; 
+            lastMouseX = currentX;
+            
+            e.preventDefault();
+        }
+
+        canvas.addEventListener('mousedown', startCanvasScroll);
+        window.addEventListener('mouseup', endCanvasScroll);
+        window.addEventListener('mousemove', scrollCanvas);
+
+        canvas.addEventListener('touchstart', startCanvasScroll, { passive: false });
+        window.addEventListener('touchend', endCanvasScroll);
+        window.addEventListener('touchmove', scrollCanvas, { passive: false });
 
         // Update loop values
         colorInput.addEventListener('input', (e) => color = e.target.value);
